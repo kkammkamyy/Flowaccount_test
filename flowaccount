@@ -1,0 +1,316 @@
+import React, { useState } from "react";
+
+// -------------------------------------------------------------
+// 1. Product Interface
+// -------------------------------------------------------------
+export type Product = {
+  id: number;
+  name: string;
+  sku: string;
+  price: number;
+  stock: number;
+  category: "อาหาร" | "เครื่องดื่ม" | "ของใช้" | "เสื้อผ้า";
+  createdAt: string;
+};
+
+// -------------------------------------------------------------
+// 2. Mock Data
+// -------------------------------------------------------------
+const initialProducts: Product[] = [
+  {
+    id: 1,
+    name: "ข้าวผัด",
+    sku: "FOOD001",
+    price: 45,
+    stock: 20,
+    category: "อาหาร",
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 2,
+    name: "น้ำส้ม",
+    sku: "DRINK001",
+    price: 25,
+    stock: 50,
+    category: "เครื่องดื่ม",
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 3,
+    name: "สบู่",
+    sku: "CARE001",
+    price: 35,
+    stock: 0,
+    category: "ของใช้",
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 4,
+    name: "เสื้อยืด",
+    sku: "CLOTH001",
+    price: 299,
+    stock: 5,
+    category: "เสื้อผ้า",
+    createdAt: new Date().toISOString(),
+  },
+];
+
+// -------------------------------------------------------------
+// Component: ProductList
+// -------------------------------------------------------------
+const ProductList: React.FC = () => {
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [selectedCategory, setSelectedCategory] = useState("ทั้งหมด");
+
+  // State for Add Product Form
+  const [form, setForm] = useState({
+    name: "",
+    sku: "",
+    price: "",
+    stock: "",
+    category: "อาหาร",
+  });
+  const [errors, setErrors] = useState({} as any);
+
+  // -------------------------------------------------------------
+  // Challenge 2: Filter Products
+  // -------------------------------------------------------------
+  const getFilteredProducts = () => {
+    if (selectedCategory === "ทั้งหมด") return products;
+    return products.filter((p) => p.category === selectedCategory);
+  };
+
+  const filtered = getFilteredProducts();
+
+  // -------------------------------------------------------------
+  // Challenge 3: Summary
+  // -------------------------------------------------------------
+  const totalValue = filtered.reduce(
+    (sum, p) => sum + p.price * p.stock,
+    0
+  );
+
+  // -------------------------------------------------------------
+  // Challenge 4: Sell Button
+  // -------------------------------------------------------------
+  const sellProduct = (id: number) => {
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === id && p.stock > 0
+          ? { ...p, stock: p.stock - 1 }
+          : p
+      )
+    );
+    alert("ขายสินค้าสำเร็จ!");
+  };
+
+  // -------------------------------------------------------------
+  // Challenge 5: Add Product + Validation
+  // -------------------------------------------------------------
+  const validate = () => {
+    const newErrors: any = {};
+
+    if (form.name.trim().length < 3)
+      newErrors.name = "ชื่อสินค้าต้องมีอย่างน้อย 3 ตัวอักษร";
+
+    if (products.some((p) => p.sku === form.sku))
+      newErrors.sku = "SKU นี้มีอยู่แล้ว";
+
+    if (Number(form.price) <= 0)
+      newErrors.price = "ราคาต้องมากกว่า 0";
+
+    if (Number(form.stock) < 0)
+      newErrors.stock = "สต็อกต้องเป็นเลข 0 หรือมากกว่า";
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    const newProduct: Product = {
+      id: Date.now(),
+      name: form.name,
+      sku: form.sku,
+      price: Number(form.price),
+      stock: Number(form.stock),
+      category: form.category as Product["category"],
+      createdAt: new Date().toISOString(),
+    };
+
+    setProducts([...products, newProduct]);
+
+    setForm({
+      name: "",
+      sku: "",
+      price: "",
+      stock: "",
+      category: "อาหาร",
+    });
+
+    alert("เพิ่มสินค้าสำเร็จ!");
+  };
+
+  // -------------------------------------------------------------
+  // Render
+  // -------------------------------------------------------------
+  return (
+    <div style={{ padding: "20px", fontFamily: "Arial" }}>
+      <h1>ระบบจัดการสินค้า</h1>
+
+      {/* Filter */}
+      <div style={{ marginBottom: "15px" }}>
+        <label>หมวดหมู่: </label>
+        <select
+          value={selectedCategory}
+          onChange={(e) => setSelectedCategory(e.target.value)}
+        >
+          <option>ทั้งหมด</option>
+          <option>อาหาร</option>
+          <option>เครื่องดื่ม</option>
+          <option>ของใช้</option>
+          <option>เสื้อผ้า</option>
+        </select>
+      </div>
+
+      {/* Table */}
+      <table
+        style={{
+          width: "100%",
+          borderCollapse: "collapse",
+        }}
+      >
+        <thead
+          style={{ background: "lightgreen", fontWeight: "bold" }}
+        >
+          <tr>
+            <th style={{ border: "1px solid #333", padding: 8 }}>SKU</th>
+            <th style={{ border: "1px solid #333", padding: 8 }}>ชื่อสินค้า</th>
+            <th style={{ border: "1px solid #333", padding: 8 }}>หมวดหมู่</th>
+            <th style={{ border: "1px solid #333", padding: 8 }}>ราคา</th>
+            <th style={{ border: "1px solid #333", padding: 8 }}>สต็อก</th>
+            <th style={{ border: "1px solid #333", padding: 8 }}>การจัดการ</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {filtered.map((p) => {
+            const rowStyle =
+              p.stock === 0
+                ? { background: "#ffcccc" } // หมด
+                : {};
+
+            return (
+              <tr key={p.id} style={rowStyle}>
+                <td style={{ border: "1px solid #333", padding: 8 }}>{p.sku}</td>
+                <td style={{ border: "1px solid #333", padding: 8 }}>{p.name}</td>
+                <td style={{ border: "1px solid #333", padding: 8 }}>{p.category}</td>
+                <td style={{ border: "1px solid #333", padding: 8 }}>
+                  {p.price.toFixed(2)}
+                </td>
+                <td
+                  style={{
+                    border: "1px solid #333",
+                    padding: 8,
+                    color: p.stock < 10 ? "red" : "",
+                    fontWeight: p.stock < 10 ? "bold" : "",
+                  }}
+                >
+                  {p.stock}
+                </td>
+                <td style={{ border: "1px solid #333", padding: 8 }}>
+                  <button
+                    onClick={() => sellProduct(p.id)}
+                    disabled={p.stock === 0}
+                  >
+                    ขาย
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      {/* Summary */}
+      <div style={{ marginTop: "20px", fontSize: "18px" }}>
+        <p>จำนวนสินค้า: {filtered.length} รายการ</p>
+        <p>มูลค่ารวม: {totalValue.toLocaleString()} บาท</p>
+      </div>
+
+      {/* Add Product Form */}
+      <h2>เพิ่มสินค้าใหม่</h2>
+
+      <form onSubmit={handleSubmit} style={{ maxWidth: 400 }}>
+        {/* Name */}
+        <div>
+          <label>ชื่อสินค้า</label>
+          <input
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          {errors.name && <p style={{ color: "red" }}>{errors.name}</p>}
+        </div>
+
+        {/* SKU */}
+        <div>
+          <label>SKU</label>
+          <input
+            value={form.sku}
+            onChange={(e) => setForm({ ...form, sku: e.target.value })}
+          />
+          {errors.sku && <p style={{ color: "red" }}>{errors.sku}</p>}
+        </div>
+
+        {/* Price */}
+        <div>
+          <label>ราคา</label>
+          <input
+            type="number"
+            value={form.price}
+            onChange={(e) => setForm({ ...form, price: e.target.value })}
+          />
+          {errors.price && <p style={{ color: "red" }}>{errors.price}</p>}
+        </div>
+
+        {/* Stock */}
+        <div>
+          <label>สต็อก</label>
+          <input
+            type="number"
+            value={form.stock}
+            onChange={(e) => setForm({ ...form, stock: e.target.value })}
+          />
+          {errors.stock && <p style={{ color: "red" }}>{errors.stock}</p>}
+        </div>
+
+        {/* Category */}
+        <div>
+          <label>หมวดหมู่</label>
+          <select
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+          >
+            <option>อาหาร</option>
+            <option>เครื่องดื่ม</option>
+            <option>ของใช้</option>
+            <option>เสื้อผ้า</option>
+          </select>
+        </div>
+
+        <button
+          type="submit"
+          style={{ marginTop: 10 }}
+          disabled={!form.name || !form.sku || !form.price}
+        >
+          เพิ่มสินค้า
+        </button>
+      </form>
+    </div>
+  );
+};
+
+export default ProductList;
